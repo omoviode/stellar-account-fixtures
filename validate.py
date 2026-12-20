@@ -68,6 +68,9 @@ ALLOWED_FILES = {"account.json", "fixture.toml"}
 BOM_PROBLEM = (
     "sidecar starts with a UTF-8 byte order mark (EF BB BF); save it as UTF-8 without a BOM"
 )
+ROOT_BOM_PROBLEM = (
+    "root document starts with a UTF-8 byte order mark (EF BB BF); save it as UTF-8 without a BOM"
+)
 MISSING_ROOT = "missing; every network used must have its root document"
 AUTH_FLAGS = (
     "auth_required",
@@ -544,6 +547,17 @@ def check_root(corpus: Corpus, networks: set[str]) -> None:
             continue
         raw = path.read_bytes()
         check_root_provenance(corpus, sidecar_where, path.with_suffix(".toml"), raw)
+        # The root document gets the fixture files' byte rules, named on its own path.
+        # A BOM is refused by name and not parsed: json.loads would otherwise report the
+        # bytes as not JSON without saying what is wrong with them, as the sidecar path
+        # already avoids.
+        if b"\r" in raw:
+            corpus.error(where, "root document has CRLF line endings")
+        if not raw.endswith(b"\n"):
+            corpus.error(where, "root document does not end with a newline")
+        if raw.startswith(codecs.BOM_UTF8):
+            corpus.error(where, ROOT_BOM_PROBLEM)
+            continue
         try:
             root = json.loads(raw)
         except ValueError as exc:

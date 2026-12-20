@@ -1,6 +1,6 @@
 # ROADMAP: Stellar account fixtures
 
-Last updated: 2026-12-20T01:03Z (merged main into task branch)
+Last updated: 2026-12-20T02:58Z (task 2.91, issue #191)
 
 
 
@@ -38,9 +38,9 @@ empty gap list is gate G2.
 |---|---|---|---|---|
 | 0 | Ground truth | 6 | 6 | 100% |
 | 1 | Repository wrapper | 10 | 10 | 100% |
-| 2 | Coverage | 88 | 90 | 98% |
+| 2 | Coverage | 89 | 91 | 98% |
 | 3 | Consumer contract | 17 | 18 | 94% |
-| **All phases** | **Readiness total** | **121** | **124** | **98%** |
+| **All phases** | **Readiness total** | **122** | **125** | **98%** |
 | Gates | G1 to G5 | 3 | 5 | 60% |
 <!-- PROGRESS:END -->
 
@@ -220,6 +220,7 @@ python3 scripts/roadmap_progress.py --check ROADMAP.md
 - [x] **2.88** Publish the label and tier guide in `docs/labels.md`, covering allowed type, area, complexity and program labels, path ownership and banned labels. S. Deps: none. Done when: the guide agrees with the issue forms and `CONTRIBUTING.md`, and `CONTRIBUTING.md` links to it. **Issue:** #128. (done 2026-12-19 18:35: added `docs/labels.md` and linked it from `CONTRIBUTING.md`.)
 - [x] **2.89** Refuse a fixture sidecar that starts with a UTF-8 byte order mark with one problem that names it, instead of tomllib's unexplained refusal of line 1. S. Deps: none. Done when: a sidecar beginning with EF BB BF produces one problem naming the byte order mark, no unknown-key or missing-key message fires for it, and `tests/test_validate_bom.py` writes the three bytes and pins the message. **Issue:** #195. (done 2026-12-20 00:03: `load_manifest` checks the raw bytes for `codecs.BOM_UTF8` before decoding and returns `fixtures/<name>: sidecar starts with a UTF-8 byte order mark (EF BB BF); save it as UTF-8 without a BOM` as its only problem for that file; the BOM is refused, never stripped, and every other message is unchanged. On Python 3.12.10 the old output for the same bytes was `sidecar is not valid TOML: line 1, column 1: Invalid statement`, because tomllib does not accept U+FEFF in a bare key, so the two-line unknown-key output the issue quotes did not reproduce; neither message named the BOM. The new suite has six cases, four of which fail on the old code. A BOM on `account.json` and on a root sidecar is out of scope.)
 - [x] **2.90** Give a seed-shaped finding its position: line, column and length of the match, in both files, without echoing the token. S. Deps: none. Done when: the message includes the line number of the match for `account.json` and the sidecar, the token is not printed, the phrase `seed-shaped string` is kept, and `tests/test_validate_seed_position.py` pins it with a sample built at run time. **Issue:** #197. (done 2026-12-20 00:11: `seed_findings` walks `SEED_SHAPE.finditer` and appends `at line N, column C (L characters)` after the existing phrase and checksum note, so `sidecar contains a seed-shaped string` and `seed-shaped string` still match. The position is counted on the decoded text with no parse, so a malformed or CRLF file still gets a line, and no byte-offset fallback was needed. Both call sites are unchanged, as are the exit code and the one-problem-per-token count. The token never appears in the message. The new suite has ten cases built from thirty-two zero bytes and a shape-only token; six fail on the old code. The capture tool's own refusal is out of scope and unchanged.)
+- [x] **2.91** Hold `corpus/root-<network>.json` to the fixture files' byte rules: read it as bytes and refuse CRLF line endings, a missing final newline and a leading UTF-8 byte order mark on the root path. S. Deps: none. Done when: each case is one structured problem line on that path, the BOM is named rather than reported as generic invalid JSON, the shipped root documents pass unchanged, and `tests/test_validate_root_bytes.py` pins the messages. **Issue:** #191. (done 2026-12-20 02:58: `check_root` applies the byte checks to the bytes it already read, before `json.loads`; a BOM returns early so the generic parse error cannot stand in for the named refusal. The new suite has five cases across both networks, three of which fail on the old code. Four rows of `tests/test_validate_root_malformed.py` ended without a newline, so three now end with one and the empty file has its own test expecting both the parse and newline problems; `tests/test_validate_root_prefix.py`'s bad-passphrase payload now ends with a newline for the same reason. `validate.py` and the shipped corpus are otherwise unchanged.)
 
 ### Phase 3: Consumer contract
 
@@ -257,6 +258,7 @@ python3 scripts/roadmap_progress.py --check ROADMAP.md
 ## 7. Changelog
 
 | When | What | Tasks |
+| 2026-12-20 02:58 | Task 2.91 (closing #191): `validate.py` now reads `corpus/root-<network>.json` as bytes and refuses CRLF line endings, a missing final newline and a leading UTF-8 byte order mark on the root path, naming the BOM before parsing instead of leaving json to call it "not JSON"; the two shipped root documents pass unchanged. `tests/test_validate_root_bytes.py` pins the three messages, and the malformed-root suite's rows that lacked a newline end with one (the empty file moves to its own test expecting both problems). README metrics and test badge data were regenerated for the added cases. | 2.91 |
 | 2026-12-20 00:14 | Task 3.17 (closing #198): `scripts/sync_readme.py` names an unparseable fixture sidecar on stderr in one line and exits 2 before writing anything, instead of swallowing the error in `generate_accounts_table` and `count_networks` and crashing with a traceback in `fixture_shape_labels`; `tests/test_readme_broken_sidecar.py` pins it on a temporary copy. README metrics and test badge data were regenerated for the added cases. | 3.17 |
 | 2026-12-20 00:11 | Task 2.90 (closing #197): `validate.py` seed refusals now name the line, column and length of each match in `account.json` and the sidecar, and still never print the token; `tests/test_validate_seed_position.py` pins both call sites. README metrics and test badge data were regenerated for the added cases. | 2.90 |
 | 2026-12-20 00:08 | Task 3.16 (closing #196): `tools/manifest.py` adds `manifest_version` (currently 1) to every record rather than printing a header line, so line-per-fixture consumers keep working; `README.md` names the field, four tests that pin the exact record keys list it, and `tests/test_manifest_version.py` pins the field and the value. README metrics and test badge data were regenerated for the added cases. | 3.16 |

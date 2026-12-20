@@ -28,17 +28,17 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
+from validate import NETWORKS, is_valid_account_id, scenario_error, shapes_of  # noqa: E402
 from validate import SEED_SHAPE as VALIDATOR_SEED_SHAPE  # noqa: E402
-from validate import is_valid_account_id, scenario_error, shapes_of  # noqa: E402
 
 ENDPOINTS = {
     "public": "https://horizon.stellar.org",
     "testnet": "https://horizon-testnet.stellar.org",
 }
-PASSPHRASES = {
-    "public": "Public Global Stellar Network ; September 2015",
-    "testnet": "Test SDF Network ; September 2015",
-}
+# The passphrases belong to the validator, which compares a recorded root document
+# against them; deriving the map keeps a correction in one place. The endpoint URLs
+# stay here, beside the requests the tool makes.
+PASSPHRASES = {network: passphrase for network, (_, passphrase) in NETWORKS.items()}
 USER_AGENT = "stellar-account-fixtures-capture/0.1"
 ACCOUNT_CAP = 512_000
 ROOT_CAP = 128_000

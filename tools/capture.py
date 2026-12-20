@@ -28,8 +28,8 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
+from validate import ALLOWED_FILES, is_valid_account_id, scenario_error, shapes_of  # noqa: E402
 from validate import SEED_SHAPE as VALIDATOR_SEED_SHAPE  # noqa: E402
-from validate import is_valid_account_id, scenario_error, shapes_of  # noqa: E402
 
 ENDPOINTS = {
     "public": "https://horizon.stellar.org",
@@ -198,6 +198,16 @@ def existing_ledger(directory: Path) -> int:
     return ledger
 
 
+def unexpected_entries(directory: Path) -> list[str]:
+    """Names in `directory` the schema does not allow, sorted and never followed.
+
+    Only entry names are read, so a symlink is reported by its own name and never
+    traversed. Nothing is deleted: --update refuses instead of removing a file a
+    contributor may have meant to keep.
+    """
+    return sorted(entry.name for entry in directory.iterdir() if entry.name not in ALLOWED_FILES)
+
+
 def capture(
     fixture_id: str, account_id: str, scenario: str, network: str, root: Path, update: bool
 ) -> Path:
@@ -226,6 +236,12 @@ def capture(
         if not update:
             raise Refused(f"{directory} already exists; pass --update to replace it")
         previous_ledger = existing_ledger(directory)
+        extra = unexpected_entries(directory)
+        if extra:
+            raise Refused(
+                f"{directory} has unexpected file(s): {', '.join(extra)}; "
+                f"only {', '.join(sorted(ALLOWED_FILES))} belong in a fixture"
+            )
     endpoint = ENDPOINTS[network]
     core, root_body = read_root(endpoint, PASSPHRASES[network])
 

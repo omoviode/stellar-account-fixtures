@@ -570,7 +570,21 @@ def validate(root: Path, report: bool = False) -> tuple[list[str], list[str]]:
         return [f"{fixtures}: no fixtures directory"], []
     corpus = Corpus(root, report)
     seen: dict[str, str] = {}
-    directories = sorted(p for p in fixtures.iterdir() if p.is_dir())
+    # A regular file directly under fixtures/ (an editor backup, a half-moved fixture) is
+    # not a directory, but it is still a stray the schema does not allow, so it is reported
+    # with the same ``unexpected file(s)`` words validate_fixture uses one level down. The
+    # documented index fixtures/README.md is the one file allowed beside the fixture
+    # directories, matching how corpus/ allows its *.md reference notes. A symlink to a
+    # directory is a directory, not a file, and is walked like any other directory; a broken
+    # symlink or a symlink to a file is reported here as a file.
+    directories: list[Path] = []
+    for entry in sorted(fixtures.iterdir(), key=lambda p: p.name):
+        if entry.is_dir():
+            directories.append(entry)
+        elif entry.name == "README.md":
+            continue
+        else:
+            corpus.error("fixtures", f"unexpected file(s): {entry.name}")
     if not directories:
         corpus.error("fixtures", "the corpus is empty")
     for directory in directories:
